@@ -1,0 +1,21 @@
+﻿.post-card { background: #242526; color: #e4e6eb; border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 2px #0002; }
+.post-header { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; background: #0866ff; color: white; display: grid; place-items: center; font-weight: bold; font-size: 20px; }
+.post-author { display: flex; flex-direction: column; gap: 4px; }
+.post-author strong { font-size: 15px; }
+.post-author span { color: #b0b3b8; font-size: 12px; }
+.more-btn { margin-left: auto; background: transparent; color: #b0b3b8; border: none; font-size: 24px; cursor: pointer; }
+.post-content { margin: 16px 0; line-height: 1.6; white-space: pre-line; }
+.post-image { min-height: 160px; padding: 20px; border-radius: 8px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 12px; text-align: center; color: white; font-size: 18px; }
+.post-image span { font-size: 48px; }
+.post-image.study { background: linear-gradient(135deg, #34495e, #2980b9); }
+.post-image.life { background: linear-gradient(135deg, #614385, #516395); }
+.post-image.music { background: linear-gradient(135deg, #42275a, #734b6d); }
+.post-image.motivation { background: linear-gradient(135deg, #134e5e, #71b280); }
+.post-stats { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: #b0b3b8; font-size: 13px; padding: 12px 0; }
+.post-actions { display: flex; border-top: 1px solid #3e4042; padding-top: 8px; gap: 4px; }
+.post-actions button { flex: 1; padding: 10px 4px; background: transparent; color: #b0b3b8; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; }
+.post-actions button:hover { background: #3a3b3c; }
+.post-actions button.liked { color: #4599ff; }
+@media (max-width: 480px) { .post-card { padding: 12px; } .post-actions button { font-size: 12px; } }
+.post-photo { display: block; width: 100%; max-height: 500px; object-fit: contain; background: #18191a; border-radius: 8px; margin: 12px 0; }

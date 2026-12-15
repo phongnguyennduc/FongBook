@@ -1,0 +1,35 @@
+﻿.app {
+  min-height: 100vh;
+  background: #18191a;
+  color: #e4e6eb;
+}
+.topbar { height: 60px; background: #242526; border-bottom: 1px solid #393a3b; display: flex; align-items: center; justify-content: space-between; padding: 0 6%; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; }
+.brand-icon { background: #0866ff; color: white; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; }
+.topbar-label { color: #b0b3b8; font-size: 14px; }
+.container { max-width: 1100px; margin: auto; padding: 20px; }
+.profile { background: #242526; border-radius: 12px; overflow: hidden; margin-bottom: 20px; }
+.cover { height: 220px; background-size: cover; background-position: center; background-repeat: no-repeat; display: flex; align-items: center; justify-content: center; }
+.cover span { color: white; text-shadow: 0 2px 8px #000; }
+.profile-info { display: flex; align-items: center; gap: 20px; padding: 20px 28px; }
+.profile-avatar { width: 100px; height: 100px; border-radius: 50%; border: 4px solid #242526; object-fit: cover; margin-top: -45px; flex-shrink: 0; }
+.profile-details h1 { font-size: 26px; margin: 0 0 6px; }
+.profile-details p { margin: 4px 0; color: #b0b3b8; font-size: 14px; }
+.profile-details .bio { margin-top: 10px; color: #e4e6eb; }
+.profile-tabs { display: flex; gap: 10px; padding: 0 20px; border-top: 1px solid #3e4042; }
+.profile-tabs button { padding: 16px 12px; color: #b0b3b8; background: transparent; border: none; border-bottom: 3px solid transparent; cursor: pointer; font-weight: 600; }
+.profile-tabs button.active { color: #4599ff; border-bottom-color: #0866ff; }
+.content-layout { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+.sidebar,.feed-column { min-width: 0; }
+.panel { background: #242526; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+.panel h2 { margin: 0 0 14px; font-size: 19px; }
+.panel p { font-size: 14px; line-height: 1.6; }
+.photo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.photo-grid div { min-height: 95px; display: grid; place-items: center; background: #3a3b3c; border-radius: 8px; font-size: 32px; }
+.feed-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.feed-heading h2 { margin-bottom: 6px; }
+.feed-heading p { margin: 0; color: #b0b3b8; }
+.toggle-btn { padding: 10px 14px; border: none; border-radius: 8px; background: #0866ff; color: white; cursor: pointer; font-weight: 600; }
+.empty-state { background: #242526; border-radius: 10px; padding: 45px 15px; text-align: center; color: #b0b3b8; }
+footer { padding: 20px 0; text-align: center; color: #8a8d91; font-size: 13px; }
+@media (max-width: 700px) { .container { padding: 10px; } .cover { height: 130px; font-size: 17px; letter-spacing: 1px; } .profile-info { padding: 16px; gap: 12px; align-items: flex-start; } .profile-avatar { width: 68px; height: 68px; font-size: 30px; margin-top: -30px; } .profile-details h1 { font-size: 19px; } .content-layout { grid-template-columns: 1fr; } .sidebar { order: 2; } .feed-column { order: 1; } .profile-tabs { overflow-x: auto; } .feed-heading { align-items: flex-start; flex-wrap: wrap; } }
