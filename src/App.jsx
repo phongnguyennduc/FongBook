@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import PostCard from "./components/PostCard";
 import "./App.css";
 import Messages from "./components/Messages";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { getPosts, sendPost, mergeApiPosts } from "./services/postService";
+
 
 import avatar from "./assets/avatar.jpg";
 import bia from "./assets/bia.jpg";
@@ -13,6 +14,12 @@ import anhBaiViet2 from "./assets/bai-viet-2.jpg";
 import anhBaiViet3 from "./assets/bai-viet-3.jpg";
 import anhBaiViet4 from "./assets/bai-viet-4.jpg";
 import anhBaiViet5 from "./assets/bai-viet-5.jpg";
+
+// Chỉ tải thư viện bản đồ khi người dùng mở Mapbox.
+function MapLoadFailure() {
+  return <p role="alert" className="map-warning">Không tải được thư viện Mapbox. Kiểm tra kết nối và tải lại trang để thử lại.</p>;
+}
+const MapView = lazy(() => import("./components/MapView").catch(() => ({ default: MapLoadFailure })));
 
 const STORAGE_KEY = "fongbook-posts-v1";
 
@@ -175,6 +182,10 @@ function App() {
   const [followingOnly, setFollowingOnly] = useState(false);
   const [status, setStatus] = useState("");
   const [showForm, setShowForm] = useState(false);
+  // Buổi 9: tách vị trí đang chọn và vị trí đã gắn vào bản nháp.
+  const [showMap, setShowMap] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+  const [draftLocation, setDraftLocation] = useLocalStorage("fongbook-draft-location", null);
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
   const [likedOnly, setLikedOnly] = useState(false);
   const [newTopic, setNewTopic] = useLocalStorage("fongbook-draft-topic", "Chia sẻ");
@@ -290,7 +301,7 @@ function App() {
     }
     const repost = {
       id: Date.now() + Math.random(), author: TEN_NGUOI_DUNG, time: "Vừa xong",
-      topic: post.topic, content: post.content, imageUrl: post.imageUrl, attachment: post.attachment,
+      topic: post.topic, content: post.content, imageUrl: post.imageUrl, attachment: post.attachment, location: post.location,
       repostOf: post.repostOf ?? post.id, originalAuthor: post.originalAuthor ?? post.author,
       likes: 0, liked: false, comments: 0, commentList: [], saved: false, reposts: 0, shares: 0,
     };
@@ -407,6 +418,7 @@ function App() {
       topic: newTopic,
       imageUrl: attachment || null,
       attachment: attachment || undefined,
+      location: draftLocation || undefined,
       likes: 0,
       comments: 0,
       commentList: [],
@@ -422,6 +434,7 @@ function App() {
       setPosts(currentPosts => [newPost, ...currentPosts]);
       setNewPostContent("");
       setAttachment("");
+      setDraftLocation(null);
       setNewTopic("Chia sẻ");
       setShowForm(false);
       setSelectedTopic("Tất cả");
@@ -541,9 +554,35 @@ function App() {
 
               {!isSavedPage && <div className="panel">
                 <h2>Bạn đang nghĩ gì? ✨</h2>
-                <button type="button" className="toggle-btn" disabled={sending} onClick={() => setShowForm(v => !v)}>
-                  {showForm ? "Đóng biểu mẫu" : newPostContent || attachment ? "Tiếp tục bản nháp" : "Tạo bài viết"}
-                </button>
+                <div className="map-toolbar">
+                  <button type="button" className="toggle-btn" disabled={sending} onClick={() => setShowForm(v => !v)}>
+                    {showForm ? "Đóng biểu mẫu" : newPostContent || attachment || draftLocation ? "Tiếp tục bản nháp" : "Tạo bài viết"}
+                  </button>
+                  <button type="button" className="secondary-btn" aria-expanded={showMap}
+                    onClick={() => setShowMap(v => !v)}>
+                    {showMap ? "Ẩn bản đồ" : "📍 Hiện bản đồ"}
+                  </button>
+                </div>
+                {showMap && (
+                  <section className="map-panel">
+                    <h2>Bản đồ cộng đồng FongBook</h2>
+                    <Suspense fallback={<p role="status">Đang tải thư viện Mapbox...</p>}>
+                      <MapView initialLocation={selectedLocation} onLocationChange={setSelectedLocation} />
+                    </Suspense>
+                    <div className="map-selection">
+                      {selectedLocation ? (
+                        <div>
+                          <strong>Vị trí đã chọn</strong>
+                          <p>Vĩ độ: {selectedLocation.lat.toFixed(5)} · Kinh độ: {selectedLocation.lng.toFixed(5)}</p>
+                        </div>
+                      ) : <p>Nhấn vào bản đồ hoặc tìm địa điểm để chọn vị trí.</p>}
+                      <button type="button" className="toggle-btn" disabled={!selectedLocation || sending}
+                        onClick={() => { setDraftLocation({ ...selectedLocation }); setShowForm(true); }}>
+                        Sử dụng vị trí này cho bài đăng
+                      </button>
+                    </div>
+                  </section>
+                )}
                 {showForm && <form className="create-fields" onSubmit={handleCreatePost}>
                 <label htmlFor="new-topic">Chủ đề bài viết: </label>
                 <select id="new-topic" value={newTopic} disabled={sending} onChange={e => setNewTopic(e.target.value)}>
@@ -568,21 +607,25 @@ function App() {
                   }}
                 />
                 <div className="draft-meta">
-                  <span>{newPostContent || attachment ? "Bản nháp tự lưu trên thiết bị" : "Tối đa 1000 ký tự"}</span>
+                  <span>{newPostContent || attachment || draftLocation ? "Bản nháp tự lưu trên thiết bị" : "Tối đa 1000 ký tự"}</span>
                   <span>{newPostContent.length}/{MAX_POST_LENGTH}</span>
                 </div>
                 {attachment && <div className="attachment-preview">
                   <img src={attachment} alt="Ảnh đính kèm xem trước" />
                   <button type="button" className="secondary-btn" disabled={sending || imageLoading} onClick={() => setAttachment("")}>Bỏ ảnh</button>
                 </div>}
+                {draftLocation && <div className="post-location">
+                  <div><strong>📍 Vị trí đính kèm</strong><p>{draftLocation.lat.toFixed(5)}, {draftLocation.lng.toFixed(5)}</p></div>
+                  <button type="button" className="secondary-btn" disabled={sending} onClick={() => setDraftLocation(null)}>Bỏ vị trí</button>
+                </div>}
                 <div className="composer-tools">
                   <label className="attachment-picker">＋ Thêm ảnh
                     <input type="file" accept="image/jpeg,image/png,image/webp" disabled={sending || imageLoading}
                       aria-label="Thêm ảnh bài viết" onChange={handleImageChange} />
                   </label>
-                  {(newPostContent || attachment) && <button type="button" className="secondary-btn" disabled={sending || imageLoading} onClick={() => {
+                  {(newPostContent || attachment || draftLocation) && <button type="button" className="secondary-btn" disabled={sending || imageLoading} onClick={() => {
                     if (confirm("Xóa bản nháp này?")) {
-                      setNewPostContent(""); setAttachment(""); setNewTopic("Chia sẻ"); setSendError("");
+                      setNewPostContent(""); setAttachment(""); setDraftLocation(null); setNewTopic("Chia sẻ"); setSendError("");
                     }
                   }}>Xóa bản nháp</button>}
                 </div>

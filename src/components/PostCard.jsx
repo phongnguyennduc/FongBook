@@ -41,6 +41,15 @@ function PostCard({ post, onLike, onDelete, onEdit, onComment, onEditComment, on
       <p className="post-content">{expanded || !isLongPost ? post.content : post.content.slice(0, 120) + "..."}</p>
       {isLongPost && <button type="button" className="read-more" onClick={() => setExpanded(v => !v)}>{expanded ? "Thu gọn" : "Xem thêm"}</button>}
 
+      {post.location && Number.isFinite(post.location.lat) && Number.isFinite(post.location.lng) && (
+        <div className="post-location">
+          <div>
+            <strong>📍 Có vị trí đính kèm</strong>
+            <p>Vĩ độ: {post.location.lat.toFixed(5)} · Kinh độ: {post.location.lng.toFixed(5)}</p>
+          </div>
+        </div>
+      )}
+
       {post.imageUrl && (
         <img
           src={post.imageUrl}
