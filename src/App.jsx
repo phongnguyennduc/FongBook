@@ -1,25 +1,25 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import PostCard from "./components/PostCard";
+import { useEffect, useState } from "react";
+import { Route, Routes, useLocation, useNavigate, Link } from "react-router-dom";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
+import HomePage from "./pages/HomePage";
+import CreatePostPage from "./pages/CreatePostPage";
+import MapPage from "./pages/MapPage";
+import ProfilePage from "./pages/ProfilePage";
+import AboutPage from "./pages/AboutPage";
+import HelpPage from "./pages/HelpPage";
 import "./App.css";
 import Messages from "./components/Messages";
 import { useLocalStorage } from "./hooks/useLocalStorage";
 import { getPosts, sendPost, mergeApiPosts } from "./services/postService";
 
 
-import avatar from "./assets/avatar.jpg";
-import bia from "./assets/bia.jpg";
 
 import anhBaiViet1 from "./assets/bai-viet-1.jpg";
 import anhBaiViet2 from "./assets/bai-viet-2.jpg";
 import anhBaiViet3 from "./assets/bai-viet-3.jpg";
 import anhBaiViet4 from "./assets/bai-viet-4.jpg";
 import anhBaiViet5 from "./assets/bai-viet-5.jpg";
-
-// Chỉ tải thư viện bản đồ khi người dùng mở Mapbox.
-function MapLoadFailure() {
-  return <p role="alert" className="map-warning">Không tải được thư viện Mapbox. Kiểm tra kết nối và tải lại trang để thử lại.</p>;
-}
-const MapView = lazy(() => import("./components/MapView").catch(() => ({ default: MapLoadFailure })));
 
 const STORAGE_KEY = "fongbook-posts-v1";
 
@@ -139,40 +139,6 @@ function normalizeText(text) {
     .replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
 }
 
-function NewsFeed({ posts, onLike, onDelete, onEdit, onComment, onEditComment, onDeleteComment, onSave, onRepost, onShare, emptyMessage }) {
-  useEffect(() => {
-    console.log("NewsFeed được mount");
-
-    return () => {
-      console.log("NewsFeed được unmount");
-    };
-  }, []);
-
-  if (posts.length === 0) {
-    return <p className="empty-feed">{emptyMessage || "Chưa có bài viết nào. Hãy đăng bài đầu tiên!"}</p>;
-  }
-
-  return (
-    <div className="news-feed">
-      {posts.map((post) => (
-        <PostCard
-          key={post.id}
-          post={post}
-          onLike={onLike}
-          onDelete={onDelete}
-          onEdit={onEdit}
-          onComment={onComment}
-          onEditComment={onEditComment}
-          onDeleteComment={onDeleteComment}
-          onSave={onSave}
-          onRepost={onRepost}
-          onShare={onShare}
-        />
-      ))}
-    </div>
-  );
-}
-
 function App() {
   const [theme, setTheme] = useLocalStorage("fongbook-theme", "dark");
   const [following, setFollowing] = useLocalStorage("fongbook-following", []);
@@ -181,9 +147,7 @@ function App() {
   const [homeFeedVisible, setHomeFeedVisible] = useState(true);
   const [followingOnly, setFollowingOnly] = useState(false);
   const [status, setStatus] = useState("");
-  const [showForm, setShowForm] = useState(false);
   // Buổi 9: tách vị trí đang chọn và vị trí đã gắn vào bản nháp.
-  const [showMap, setShowMap] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [draftLocation, setDraftLocation] = useLocalStorage("fongbook-draft-location", null);
   const [selectedTopic, setSelectedTopic] = useState("Tất cả");
@@ -201,7 +165,8 @@ function App() {
   const [newPostContent, setNewPostContent] = useLocalStorage("fongbook-draft-content", "");
   const [attachment, setAttachment] = useLocalStorage("fongbook-draft-image", "");
   const [imageLoading, setImageLoading] = useState(false);
-  const [currentPage, setCurrentPage] = useState("home");
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [showSidebar, setShowSidebar] = useState(true);
   const [showFeed, setShowFeed] = useState(true);
   const [activeTab, setActiveTab] = useState("Bài viết");
@@ -243,7 +208,7 @@ function App() {
   }
 
   useEffect(() => {
-    document.title = `Letters Social Mini 4.1 - ${posts.length} bài viết`;
+    document.title = `Letters Social Mini 5.0 - ${posts.length} bài viết`;
   }, [posts.length]);
 
   // Mỗi khi bài viết, Like hoặc bình luận thay đổi, lưu vào trình duyệt.
@@ -262,22 +227,9 @@ function App() {
     setStatus(message);
   };
 
-  const navigate = (page) => {
-    setCurrentPage(page);
-    setStatus("");
-    if (page === "home" || page === "saved") {
-      setSelectedTopic("Tất cả");
-      setSourceFilter("all");
-      setMineOnly(false);
-      setLikedOnly(false);
-      setFollowingOnly(false);
-      setSearchText("");
-      setHomeFeedVisible(true);
-    }
-    if (page === "notifications") {
-      setNotifications(current => current.map(item => ({ ...item, read: true })));
-    }
-  };
+  function markNotificationsRead() {
+    setNotifications(current => current.map(item => ({ ...item, read: true })));
+  }
 
   const toggleFollow = (name) => {
     const exists = following.includes(name);
@@ -436,7 +388,7 @@ function App() {
       setAttachment("");
       setDraftLocation(null);
       setNewTopic("Chia sẻ");
-      setShowForm(false);
+      navigate("/");
       setSelectedTopic("Tất cả");
       setSourceFilter("all");
       setMineOnly(false);
@@ -479,7 +431,7 @@ function App() {
     );
   };
   const keyword = normalizeText(searchText);
-  const isSavedPage = currentPage === "saved";
+  const isSavedPage = pathname === "/saved";
   const basePosts = isSavedPage ? posts.filter(post => post.saved) : posts;
   const filteredPosts = basePosts.filter(post =>
     (selectedTopic === "Tất cả" || post.topic === selectedTopic)
@@ -505,347 +457,68 @@ function App() {
   const people = ["Trần Minh Anh", "Lê Hoàng Nam", "Phạm Ngọc Hà", "Võ Tuấn Kiệt"];
   const projects = ["React Việt Nam", "GitHub", "Vite JS"];
 
+  const formProps = {
+    handleCreatePost, newTopic, setNewTopic, sending, newPostContent,
+    setNewPostContent, setSendError, maxPostLength: MAX_POST_LENGTH, attachment, setAttachment,
+    imageLoading, draftLocation, setDraftLocation, handleImageChange, sendError
+  };
+  const feedProps = {
+    isSavedPage, showSidebar, setShowSidebar, hasDraft: Boolean(newPostContent || attachment || draftLocation),
+    filteredPosts, basePosts, apiCount, localCount, loading, apiRequest, apiError, handleReloadApi,
+    selectedTopic, setSelectedTopic, sourceFilter, setSourceFilter, mineOnly, setMineOnly,
+    likedOnly, setLikedOnly, followingOnly, setFollowingOnly, searchText, setSearchText,
+    homeFeedVisible, setHomeFeedVisible, sortOrder, setSortOrder, keyword, postActions,
+    people, projects, following, toggleFollow
+  };
+  const profileProps = {
+    userName: TEN_NGUOI_DUNG, following, people, bio, setBio, editingBio, setEditingBio,
+    bioDraft, setBioDraft, activeTab, setActiveTab, ownPhotos, ownPosts, showFeed, setShowFeed,
+    postActions, toggleFollow
+  };
+
   return (
     <div className={`app theme-${theme}`}>
-      <header className="topbar">
-        <button type="button" className="brand" onClick={() => navigate("home")}>
-          <span className="brand-icon">P</span><span>FongBook</span>
-        </button>
-        <input type="search" className="top-search" aria-label="Tìm kiếm bài viết"
-          placeholder="Tìm kiếm bài viết..." value={searchText}
-          onChange={e => { setSearchText(e.target.value); if (currentPage !== "home" && currentPage !== "saved") setCurrentPage("home"); setHomeFeedVisible(true); }} />
-        <nav className="top-nav" aria-label="Điều hướng chính">
-          <button className={currentPage === "home" ? "active" : ""} onClick={() => navigate("home")}>⌂ Trang chủ</button>
-          <button className={currentPage === "saved" ? "active" : ""} onClick={() => navigate("saved")}>☆ Đã lưu ({posts.filter(post => post.saved).length})</button>
-          <button className={currentPage === "notifications" ? "active" : ""} onClick={() => navigate("notifications")}>♧ Thông báo {unreadCount > 0 && <span className="notification-count">{unreadCount}</span>}</button>
-        </nav>
-        <div className="account-actions">
-          <button className="nav-icon" aria-label="Đổi giao diện sáng tối" title="Đổi giao diện sáng tối" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀" : "☾"}</button>
-          <button className="account-button" onClick={() => navigate("profile")}><img src={avatar} alt="" /> <span>Phong</span></button>
-        </div>
-      </header>
+      <Header theme={theme} setTheme={setTheme} searchText={searchText}
+        onSearch={value => {
+          setSearchText(value);
+          setHomeFeedVisible(true);
+          if (pathname !== "/" && pathname !== "/saved") navigate("/");
+        }}
+        savedCount={posts.filter(post => post.saved).length} unreadCount={unreadCount}
+        markNotificationsRead={markNotificationsRead} />
       {status && <div className="activity-toast" role="status">{status}<button aria-label="Đóng thông báo" onClick={() => setStatus("")}>×</button></div>}
-      {currentPage === "messages" ? <div className="container"><Messages /></div> : currentPage === "notifications" ? (
-        <main className="container notification-page">
-          <section className="panel">
-            <div className="feed-heading"><h2>Thông báo hoạt động</h2>
-              {notifications.length > 0 && <button className="secondary-btn" onClick={() => setNotifications([])}>Xóa tất cả</button>}
-            </div>
-            <p className="muted">Các hoạt động của bạn trên FongBook được lưu trên thiết bị này.</p>
-            {notifications.length === 0 ? <p className="empty-state">Chưa có thông báo.</p> :
-              notifications.map(item => <div className="notification-row" key={item.id}><strong>{item.message}</strong><span>{item.time}</span></div>)}
-          </section>
-        </main>
-      ) : currentPage === "home" || isSavedPage ? (
-        <main className="container social-container">
-          <div className={`social-layout ${showSidebar ? "" : "sidebar-hidden"}`}>
-            <aside className="sidebar social-sidebar">
-              <button className="secondary-btn" onClick={() => setShowSidebar(v => !v)}>{showSidebar ? "◀ Ẩn thanh bên" : "☰ Hiện thanh bên"}</button>
-              {showSidebar && <section className="panel menu-panel">
-                <h2>FongBook</h2>
-                <button className={currentPage === "home" ? "active" : ""} onClick={() => navigate("home")}>⌂ Dành cho bạn</button>
-                <button onClick={() => { navigate("home"); setShowForm(true); }}>＋ Bài viết mới</button>
-                <button className={isSavedPage ? "active" : ""} onClick={() => navigate("saved")}>☆ Bài viết đã lưu</button>
-                <button onClick={() => navigate("profile")}>◉ Trang cá nhân</button>
-                <button onClick={() => navigate("messages")}>✉ Tin nhắn</button>
-              </section>}
-            </aside>
-    <section className="feed-column">
-
-              {!isSavedPage && <div className="panel">
-                <h2>Bạn đang nghĩ gì? ✨</h2>
-                <div className="map-toolbar">
-                  <button type="button" className="toggle-btn" disabled={sending} onClick={() => setShowForm(v => !v)}>
-                    {showForm ? "Đóng biểu mẫu" : newPostContent || attachment || draftLocation ? "Tiếp tục bản nháp" : "Tạo bài viết"}
-                  </button>
-                  <button type="button" className="secondary-btn" aria-expanded={showMap}
-                    onClick={() => setShowMap(v => !v)}>
-                    {showMap ? "Ẩn bản đồ" : "📍 Hiện bản đồ"}
-                  </button>
-                </div>
-                {showMap && (
-                  <section className="map-panel">
-                    <h2>Bản đồ cộng đồng FongBook</h2>
-                    <Suspense fallback={<p role="status">Đang tải thư viện Mapbox...</p>}>
-                      <MapView initialLocation={selectedLocation} onLocationChange={setSelectedLocation} />
-                    </Suspense>
-                    <div className="map-selection">
-                      {selectedLocation ? (
-                        <div>
-                          <strong>Vị trí đã chọn</strong>
-                          <p>Vĩ độ: {selectedLocation.lat.toFixed(5)} · Kinh độ: {selectedLocation.lng.toFixed(5)}</p>
-                        </div>
-                      ) : <p>Nhấn vào bản đồ hoặc tìm địa điểm để chọn vị trí.</p>}
-                      <button type="button" className="toggle-btn" disabled={!selectedLocation || sending}
-                        onClick={() => { setDraftLocation({ ...selectedLocation }); setShowForm(true); }}>
-                        Sử dụng vị trí này cho bài đăng
-                      </button>
-                    </div>
-                  </section>
-                )}
-                {showForm && <form className="create-fields" onSubmit={handleCreatePost}>
-                <label htmlFor="new-topic">Chủ đề bài viết: </label>
-                <select id="new-topic" value={newTopic} disabled={sending} onChange={e => setNewTopic(e.target.value)}>
-                  <option>Học tập</option><option>Công nghệ</option><option>Chia sẻ</option>
-                </select>
-                <textarea
-                  aria-label="Nội dung bài viết"
-                  maxLength={MAX_POST_LENGTH}
-                  value={newPostContent}
-                  disabled={sending}
-                  onChange={(e) => { setNewPostContent(e.target.value); setSendError(""); }}
-                  placeholder="Chia sẻ điều gì đó với mọi người..."
-                  style={{
-                    width: "100%",
-                    minHeight: "90px",
-                    padding: "12px",
-                    borderRadius: "10px",
-                    border: "1px solid #ddd",
-                    resize: "vertical",
-                    boxSizing: "border-box",
-                    font: "inherit",
-                  }}
-                />
-                <div className="draft-meta">
-                  <span>{newPostContent || attachment || draftLocation ? "Bản nháp tự lưu trên thiết bị" : "Tối đa 1000 ký tự"}</span>
-                  <span>{newPostContent.length}/{MAX_POST_LENGTH}</span>
-                </div>
-                {attachment && <div className="attachment-preview">
-                  <img src={attachment} alt="Ảnh đính kèm xem trước" />
-                  <button type="button" className="secondary-btn" disabled={sending || imageLoading} onClick={() => setAttachment("")}>Bỏ ảnh</button>
-                </div>}
-                {draftLocation && <div className="post-location">
-                  <div><strong>📍 Vị trí đính kèm</strong><p>{draftLocation.lat.toFixed(5)}, {draftLocation.lng.toFixed(5)}</p></div>
-                  <button type="button" className="secondary-btn" disabled={sending} onClick={() => setDraftLocation(null)}>Bỏ vị trí</button>
-                </div>}
+      <Routes>
+        <Route path="/" element={<HomePage {...feedProps} />} />
+        <Route path="/create" element={<CreatePostPage formProps={formProps} />} />
+        <Route path="/map" element={<MapPage selectedLocation={selectedLocation}
+          setSelectedLocation={setSelectedLocation} sending={sending}
+          onChooseLocation={location => { setDraftLocation(location); navigate("/create"); }} />} />
+        <Route path="/profile" element={<ProfilePage {...profileProps} />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/help" element={<HelpPage />} />
+        <Route path="/saved" element={<HomePage {...feedProps} />} />
+        <Route path="/messages" element={<main className="container"><Messages /></main>} />
+        <Route path="/notifications" element={
+          <main className="container notification-page">
+            <section className="panel">
+              <div className="page-heading"><h2>Thông báo hoạt động</h2>
                 <div className="composer-tools">
-                  <label className="attachment-picker">＋ Thêm ảnh
-                    <input type="file" accept="image/jpeg,image/png,image/webp" disabled={sending || imageLoading}
-                      aria-label="Thêm ảnh bài viết" onChange={handleImageChange} />
-                  </label>
-                  {(newPostContent || attachment || draftLocation) && <button type="button" className="secondary-btn" disabled={sending || imageLoading} onClick={() => {
-                    if (confirm("Xóa bản nháp này?")) {
-                      setNewPostContent(""); setAttachment(""); setDraftLocation(null); setNewTopic("Chia sẻ"); setSendError("");
-                    }
-                  }}>Xóa bản nháp</button>}
-                </div>
-                {imageLoading && <p role="status">Đang xử lý ảnh...</p>}
-                {attachment && <p className="muted">Ảnh chỉ lưu trên thiết bị, không gửi lên JSONPlaceholder.</p>}
-                {sending && <p role="status">Đang gửi bài viết...</p>}
-                {sendError && <p role="alert">{sendError}</p>}
-                <button
-                  type="submit"
-                  className="toggle-btn"
-                  style={{ marginTop: "10px" }}
-                  disabled={sending || imageLoading}
-                >
-                  {sending ? "Đang gửi..." : "Đăng bài"}
-                </button>
-                </form>}
-              </div>}
-
-              <div className="panel feed-heading">
-                <div>
-                  <h2>{isSavedPage ? "Bài viết đã lưu" : "Bảng tin"}</h2>
-                  <p>{filteredPosts.length} bài viết</p>
+                  {unreadCount > 0 && <button className="secondary-btn" onClick={markNotificationsRead}>Đánh dấu đã đọc</button>}
+                  {notifications.length > 0 && <button className="secondary-btn" onClick={() => setNotifications([])}>Xóa tất cả</button>}
                 </div>
               </div>
-
-              {!isSavedPage && <section className="panel" aria-label="Kết nối REST API">
-                <div className="feed-heading">
-                  <div>
-                    <h2>REST API</h2>
-                    <p>{apiCount} bài từ API · {localCount} bài cục bộ</p>
-                  </div>
-                  <button type="button" className="secondary-btn" disabled={loading} onClick={handleReloadApi}>
-                    {loading && apiRequest > 0 ? "Đang tải lại..." : "↻ Tải lại từ API"}
-                  </button>
-                </div>
-                {loading && <p role="status">{apiRequest === 0 ? "Đang tải bài viết từ API..." : "Đang tải lại bài viết từ API..."}</p>}
-                {apiError && <p role="alert">Không tải được bài viết từ API: {apiError}. Đang dùng dữ liệu mẫu và dữ liệu đã lưu.</p>}
-                {!loading && !apiError && <p role="status">Đã tải bài viết từ JSONPlaceholder.</p>}
-              </section>}
-
-              <div className="panel feed-filters">
-                <label htmlFor="topic-filter">Chủ đề: </label>
-                <select id="topic-filter" value={selectedTopic} onChange={e => setSelectedTopic(e.target.value)}>
-                  <option>Tất cả</option><option>Học tập</option><option>Công nghệ</option><option>Chia sẻ</option>
-                </select>
-                
-                <label className="follow-filter"><input type="checkbox" checked={mineOnly} onChange={e => setMineOnly(e.target.checked)} /> Bài của tôi</label>
-                <label><input type="checkbox" checked={likedOnly} onChange={e => setLikedOnly(e.target.checked)} /> Chỉ xem bài đã thích</label>
-                <label className="follow-filter"><input type="checkbox" checked={followingOnly} onChange={e => setFollowingOnly(e.target.checked)} /> Đang theo dõi</label>
-                <p>Đang hiển thị {filteredPosts.length}/{basePosts.length} bài viết</p>
-                {(selectedTopic !== "Tất cả" || sourceFilter !== "all" || mineOnly || likedOnly || followingOnly || searchText !== "") && (
-                  <button className="toggle-btn" onClick={() => { setSelectedTopic("Tất cả"); setSourceFilter("all"); setMineOnly(false); setLikedOnly(false); setFollowingOnly(false); setSearchText(""); }}>Xóa bộ lọc</button>
-                )}
-              </div>
-              <div className="feed-toolbar">
-                <button className="secondary-btn" onClick={() => setHomeFeedVisible(v => !v)}>{homeFeedVisible ? "Ẩn bảng tin" : "Hiện bảng tin"}</button>
-                <label>Sắp xếp: <select value={sortOrder} onChange={e => setSortOrder(e.target.value)}>
-                  <option value="newest">Mới nhất</option><option value="oldest">Cũ nhất</option>
-                  <option value="popular">Nhiều Like nhất</option><option value="comments">Nhiều bình luận nhất</option>
-                </select></label>
-              </div>
-              {homeFeedVisible ? <NewsFeed posts={filteredPosts}
-                emptyMessage={keyword || selectedTopic !== "Tất cả" || sourceFilter !== "all" || mineOnly || likedOnly || followingOnly ? "Không tìm thấy bài viết phù hợp." : isSavedPage ? "Bạn chưa lưu bài viết nào." : undefined}
-                {...postActions} /> : <div className="empty-state">Bảng tin đang được ẩn.</div>}
+              <p className="muted">Các hoạt động của bạn trên FongBook được lưu trên thiết bị này.</p>
+              {notifications.length === 0 ? <p className="empty-state">Chưa có thông báo.</p> :
+                notifications.map(item => <div className="notification-row" key={item.id}><strong>{item.message}</strong><span>{item.time}</span></div>)}
             </section>
-            <aside className="suggestions">
-              <section className="panel"><h2>Gợi ý kết nối</h2>
-                {people.map(name => <div className="suggestion-row" key={name}>
-                  <span className="suggestion-avatar">{name.split(" ").slice(-2).map(part => part[0]).join("")}</span>
-                  <div><strong>{name}</strong><small>{following.includes(name) ? "Đang theo dõi" : "Thành viên FongBook"}</small></div>
-                  <button className={following.includes(name) ? "follow-button following" : "follow-button"} onClick={() => toggleFollow(name)} aria-label={(following.includes(name) ? "Bỏ theo dõi " : "Theo dõi ") + name}>{following.includes(name) ? "✓" : "+"}</button>
-                </div>)}
-              </section>
-              <section className="panel"><h2>Trang & dự án nổi bật</h2>
-                {projects.map(name => <div className="suggestion-row" key={name}>
-                  <span className="suggestion-avatar project-avatar">{name[0]}</span>
-                  <div><strong>{name}</strong><small>{following.includes(name) ? "Đang theo dõi" : "Cộng đồng công nghệ"}</small></div>
-                  <button className={following.includes(name) ? "follow-button following" : "follow-button"} onClick={() => toggleFollow(name)} aria-label={(following.includes(name) ? "Bỏ theo dõi " : "Theo dõi ") + name}>{following.includes(name) ? "✓" : "+"}</button>
-                </div>)}
-              </section>
-            </aside>
-          </div>
-
-          <footer>
-            Letters Social Mini 4.1 · Một không gian dành riêng cho bạn
-            <form className="feedback-form" onSubmit={e => { e.preventDefault(); if (!feedback.trim()) return; setFeedback(""); setFeedbackSent(true); }}>
-              <label htmlFor="feedback">Góp ý: </label>
-              <input id="feedback" value={feedback} onChange={e => { setFeedback(e.target.value); setFeedbackSent(false); }} required placeholder="Nhập góp ý..." />
-              <button className="toggle-btn" type="submit">Gửi góp ý</button>
-              {feedbackSent && <p role="status">Cảm ơn bạn đã góp ý! (Bản demo)</p>}
-            </form>
-          </footer>
-        </main>
-      ) : (
-        <main className="container">
-          <div className="panel">
-            <button
-              className="toggle-btn"
-              onClick={() => navigate("home")}
-            >
-              🏠 Về trang chủ
-            </button>
-          </div>
-
-          <section className="profile">
-            <div className="cover" style={{ backgroundImage: `url(${bia})` }} />
-
-            <div className="profile-info">
-              <img
-                src={avatar}
-                alt="Ảnh đại diện Nguyễn Đức Khánh Phong"
-                className="profile-avatar"
-              />
-
-              <div className="profile-details">
-                <h1>{TEN_NGUOI_DUNG}</h1>
-                <p>Đang theo dõi {following.filter(name => people.includes(name)).length} người</p>
-                <p className="bio">
-                  {bio}
-                </p>
-              </div>
-            </div>
-
-            <nav className="profile-tabs">
-              {["Bài viết", "Giới thiệu", "Đang theo dõi", "Ảnh"].map((tab) => (
-                <button
-                  key={tab}
-                  className={activeTab === tab ? "active" : ""}
-                  onClick={() => setActiveTab(tab)}
-                >
-                  {tab}
-                </button>
-              ))}
-            </nav>
-          </section>
-
-          <div className="content-layout">
-            <aside className="sidebar">
-              <section className="panel">
-                <h2>Giới thiệu</h2>
-                <p>👨‍🎓 Sinh viên</p>
-                <p>🎵 Yêu thích âm nhạc</p>
-                <p>📍 Việt Nam</p>
-              </section>
-
-              <section className="panel">
-                <h2>Ảnh nổi bật</h2>
-                {ownPhotos.length ? <div className="photo-grid profile-photos">
-                  {ownPhotos.slice(0, 4).map(post => <img key={post.id} src={post.imageUrl} alt="Ảnh bài viết" />)}
-                </div> : <p className="muted">Chưa có ảnh bài viết.</p>}
-              </section>
-            </aside>
-
-            <section className="feed-column">
-              <div className="panel feed-heading">
-                <div>
-                  <h2>{activeTab}</h2>
-                  <p>{ownPosts.length} bài viết · {ownPosts.reduce((sum, post) => sum + post.likes, 0)} lượt thích</p>
-                </div>
-
-                {activeTab === "Bài viết" && (
-                  <button
-                    className="toggle-btn"
-                    onClick={() => setShowFeed((visible) => !visible)}
-                  >
-                    {showFeed ? "Ẩn bài viết" : "Hiện bài viết"}
-                  </button>
-                )}
-              </div>
-
-              {activeTab === "Bài viết" ? (
-                showFeed ? (
-                  <NewsFeed
-                    posts={ownPosts}
-                    {...postActions}
-                  />
-                ) : (
-                  <div className="empty-state">Bài viết đang được ẩn.</div>
-                )
-              ) : activeTab === "Giới thiệu" ? (
-                <section className="panel">
-                  <h2>Tiểu sử</h2>
-                  {editingBio ? <form className="bio-form" onSubmit={e => {
-                    e.preventDefault();
-                    if (!bioDraft.trim()) return;
-                    setBio(bioDraft.trim()); setEditingBio(false);
-                  }}>
-                    <textarea aria-label="Tiểu sử" maxLength={200} value={bioDraft} onChange={e => setBioDraft(e.target.value)} required />
-                    <div className="draft-meta"><span>Tối đa 200 ký tự</span><span>{bioDraft.length}/200</span></div>
-                    <div className="composer-tools"><button type="submit" className="toggle-btn">Lưu tiểu sử</button>
-                      <button type="button" className="secondary-btn" onClick={() => setEditingBio(false)}>Hủy</button></div>
-                  </form> : <><p>{bio}</p><button className="secondary-btn" onClick={() => { setBioDraft(bio); setEditingBio(true); }}>Chỉnh sửa tiểu sử</button></>}
-                  <div className="profile-stats">
-                    <div><strong>{ownPosts.length}</strong><span>Bài viết</span></div>
-                    <div><strong>{ownPosts.reduce((sum, post) => sum + post.likes, 0)}</strong><span>Lượt thích</span></div>
-                    <div><strong>{following.length}</strong><span>Đang theo dõi</span></div>
-                  </div>
-                </section>
-              ) : activeTab === "Đang theo dõi" ? (
-                <section className="panel">
-                  {following.length === 0 ? <p className="muted">Bạn chưa theo dõi người hoặc trang nào.</p> :
-                    following.map(name => <div className="suggestion-row" key={name}>
-                      <span className="suggestion-avatar">{name.charAt(0)}</span>
-                      <div><strong>{name}</strong><small>{people.includes(name) ? "Thành viên" : "Trang / dự án"}</small></div>
-                      <button className="secondary-btn" onClick={() => toggleFollow(name)}>Bỏ theo dõi</button>
-                    </div>)}
-                </section>
-              ) : (
-                <section className="panel">
-                  {ownPhotos.length ? <div className="photo-grid profile-photos">
-                    {ownPhotos.map(post => <img key={post.id} src={post.imageUrl} alt="Ảnh bài viết cá nhân" loading="lazy" />)}
-                  </div> : <p className="muted">Chưa có ảnh. Hãy đăng bài kèm ảnh để tạo bộ sưu tập.</p>}
-                </section>
-              )}
-            </section>
-          </div>
-
-          <footer>{TEN_NGUOI_DUNG}</footer>
-        </main>
-      )}
+          </main>
+        } />
+        <Route path="*" element={<main className="container route-page"><section className="panel">
+          <h1>Không tìm thấy trang</h1><p>Đường dẫn này không tồn tại.</p>
+          <Link className="toggle-btn route-link" to="/">Về trang chủ</Link>
+        </section></main>} />
+      </Routes>
+      <Footer feedback={feedback} setFeedback={setFeedback} feedbackSent={feedbackSent} setFeedbackSent={setFeedbackSent} />
     </div>
   );
 }

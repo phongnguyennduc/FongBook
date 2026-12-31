@@ -446,3 +446,27 @@ footer {
   .map-container { height: 280px; }
   .map-panel { padding: 10px; }
 }
+
+/* Buổi 10 — SPA navigation, consistent with FongBook light/dark themes */
+.route-link { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+.app .nav { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; padding:10px 16px; background:var(--ui-surface); border-bottom:1px solid var(--ui-border); }
+.nav-link, .utility-link { color:var(--ui-text); text-decoration:none; border-radius:8px; padding:9px 13px; font-weight:600; }
+.nav-link:hover, .utility-link:hover { background:var(--ui-soft); }
+.nav-link.active, .utility-link.active, .menu-panel a.active { background:var(--ui-active); color:var(--ui-accent); }
+.app .menu-panel a { display:block; padding:12px; border-radius:8px; color:var(--ui-text); text-decoration:none; font-weight:600; }
+.app .menu-panel a:hover { background:var(--ui-soft); }
+.app .menu-panel a.active { color:var(--ui-accent); }
+.route-page { max-width:850px; }
+.page-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.page-heading h2 { margin:0; }
+.app-footer { padding-top:10px; }
+.developer-panel { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+.developer-panel img { width:120px; height:120px; object-fit:cover; border-radius:50%; border:3px solid var(--ui-border); }
+.developer-panel > div { flex:1 1 260px; }
+.developer-panel h1 { margin:6px 0; font-size:26px; }
+.tech-list { display:flex; gap:8px; flex-wrap:wrap; margin:16px 0; }
+.tech-list span { background:var(--ui-soft); color:var(--ui-accent); padding:7px 10px; border-radius:8px; font-size:13px; }
+.help-page details { padding:14px 0; border-top:1px solid var(--ui-border); }
+.help-page summary { font-weight:600; cursor:pointer; }
+.help-page details a { color:var(--ui-accent); }
+@media(max-width:700px) { .app .nav { justify-content:flex-start; padding:8px 12px; gap:4px; } .nav-link,.utility-link { padding:8px 9px; font-size:13px; } .developer-panel { gap:12px; } }

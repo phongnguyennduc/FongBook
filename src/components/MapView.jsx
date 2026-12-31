@@ -6,7 +6,7 @@ import "@mapbox/mapbox-gl-geocoder/dist/mapbox-gl-geocoder.css";
 
 const HCM = [106.7009, 10.7769];
 
-function MapView({ onLocationChange, initialLocation }) {
+function MapView({ onLocationChange, initialLocation, readOnly = false }) {
   const containerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
@@ -65,7 +65,7 @@ function MapView({ onLocationChange, initialLocation }) {
         container: containerRef.current,
         style: "mapbox://styles/mapbox/streets-v12",
         center,
-        zoom: 11,
+        zoom: readOnly ? 15 : 11,
       });
       mapRef.current = map;
       map.addControl(new mapboxgl.NavigationControl(), "top-right");
@@ -74,22 +74,24 @@ function MapView({ onLocationChange, initialLocation }) {
         .setLngLat(center).addTo(map);
       markerRef.current = marker;
 
-      map.on("click", selectPoint);
+      if (!readOnly) map.on("click", selectPoint);
       map.on("load", handleLoad);
       map.on("error", handleMapError);
 
-      // Geocoder tìm địa điểm sau khi đã tạo marker.
-      geocoder = new MapboxGeocoder({
-        accessToken: token,
-        mapboxgl,
-        marker: false,
-        placeholder: "Tìm địa điểm...",
-        language: "vi",
-        proximity: { longitude: HCM[0], latitude: HCM[1] },
-      });
-      map.addControl(geocoder, "top-left");
-      geocoder.on("result", selectResult);
-      geocoder.on("error", handleSearchError);
+      // Bản đồ bài đăng chỉ để xem: không thay đổi vị trí đã lưu.
+      if (!readOnly) {
+        geocoder = new MapboxGeocoder({
+          accessToken: token,
+          mapboxgl,
+          marker: false,
+          placeholder: "Tìm địa điểm...",
+          language: "vi",
+          proximity: { longitude: HCM[0], latitude: HCM[1] },
+        });
+        map.addControl(geocoder, "top-left");
+        geocoder.on("result", selectResult);
+        geocoder.on("error", handleSearchError);
+      }
     } catch {
       // Không để lỗi WebGL/token làm trắng toàn bộ ứng dụng.
       queueMicrotask(() => {
@@ -109,7 +111,7 @@ function MapView({ onLocationChange, initialLocation }) {
       mapRef.current = null;
       markerRef.current = null;
     };
-  }, [token, validToken]);
+  }, [token, validToken, readOnly]);
 
   if (!validToken) {
     return <p role="alert" className="map-warning">Chưa cấu hình VITE_MAPBOX_TOKEN. Hãy thêm public token bắt đầu bằng pk. vào .env.local rồi khởi động lại Vite.</p>;
@@ -120,7 +122,7 @@ function MapView({ onLocationChange, initialLocation }) {
       {!ready && !mapError && <p role="status" className="map-note">Đang tải bản đồ...</p>}
       {mapError && <p role="alert" className="map-warning">{mapError}</p>}
       {searchError && <p role="alert" className="map-warning">{searchError}</p>}
-      <div ref={containerRef} className="map-container" aria-label="Bản đồ chọn vị trí" />
+      <div ref={containerRef} className="map-container" aria-label={readOnly ? "Bản đồ vị trí bài đăng" : "Bản đồ chọn vị trí"} />
     </>
   );
 }

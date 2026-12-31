@@ -1,8 +1,14 @@
 import "./PostCard.css";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
+
+function MapLoadFailure() {
+  return <p role="alert" className="map-warning">Không tải được bản đồ. Hãy kiểm tra kết nối và tải lại trang.</p>;
+}
+const MapView = lazy(() => import("./MapView").catch(() => ({ default: MapLoadFailure })));
 
 function PostCard({ post, onLike, onDelete, onEdit, onComment, onEditComment, onDeleteComment, onSave, onRepost, onShare }) {
   const [expanded, setExpanded] = useState(false);
+  const [showLocation, setShowLocation] = useState(false);
   const isLongPost = post.content.length > 120;
   const commentList = post.commentList ?? [];
   const [showComments, setShowComments] = useState(commentList.length > 0);
@@ -47,6 +53,21 @@ function PostCard({ post, onLike, onDelete, onEdit, onComment, onEditComment, on
             <strong>📍 Có vị trí đính kèm</strong>
             <p>Vĩ độ: {post.location.lat.toFixed(5)} · Kinh độ: {post.location.lng.toFixed(5)}</p>
           </div>
+          <button type="button" className="secondary-btn" aria-expanded={showLocation}
+            onClick={() => setShowLocation(value => !value)}>
+            {showLocation ? "Ẩn vị trí" : "Xem vị trí"}
+          </button>
+          {showLocation && (
+            <div style={{ width: "100%", minWidth: 0 }}>
+              <Suspense fallback={<p role="status">Đang tải bản đồ...</p>}>
+                <MapView
+                  key={`${post.location.lng},${post.location.lat}`}
+                  initialLocation={post.location}
+                  readOnly
+                />
+              </Suspense>
+            </div>
+          )}
         </div>
       )}
 
